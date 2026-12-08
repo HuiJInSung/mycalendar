@@ -345,6 +345,11 @@ function MonthView({
   const first = new Date(year, month, 1).getDay();
   const monthHolidays = Object.entries(holidays).filter(([iso]) => parseIso(iso).month === month);
   const story = monthStories[month];
+  const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}-`;
+  const monthNotes = Object.entries(notes)
+    .filter(([iso]) => iso.startsWith(monthPrefix))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([iso, list]) => list.map((n) => [iso, n] as const));
   const prevLabel = month === 0 ? `◀ ${year - 1} 十二月` : `◀ ${monthNames[month - 1]}`;
   const nextLabel = month === 11 ? `${year + 1} 一月 ▶` : `${monthNames[month + 1]} ▶`;
 
@@ -403,17 +408,46 @@ function MonthView({
             return (
               <button key={iso} className={cls} aria-label={label} onClick={() => onOpenDay(iso)}>
                 <span className="day-number">{d}</span>
-                <span className="lunar-placeholder">{info.lunar}</span>
+                <span className="lunar-placeholder">
+                  <span className="lunar-long">{info.lunar}</span>
+                  {/* 手機版只顯示日（初一顯示月份），格子比較不擠 */}
+                  <span className="lunar-short">{info.lunar.endsWith("初一") ? info.lunar.slice(0, -2) : info.lunar.slice(-2)}</span>
+                </span>
                 {dayNotes.length > 0 && (
-                  <span className="calendar-note-marker" aria-hidden="true">
-                    {iconOf(dayNotes[0].icon)?.emoji ?? "•"}
-                    {dayNotes.length > 1 && <small>+{dayNotes.length - 1}</small>}
+                  <span className="cell-notes" aria-hidden="true">
+                    {dayNotes.slice(0, 2).map((n) => (
+                      <span key={n.id} className="cell-note">
+                        <span className="cell-note-icon">{iconOf(n.icon)?.emoji ?? "📝"}</span>
+                        <span className="cell-note-text">{n.text}</span>
+                      </span>
+                    ))}
+                    {dayNotes.length > 2 && <small className="cell-note-more">+{dayNotes.length - 2}</small>}
                   </span>
                 )}
               </button>
             );
           })}
         </div>
+        <section className="month-notes" aria-labelledby="month-notes-title">
+          <h2 id="month-notes-title">本月記事</h2>
+          {monthNotes.length ? (
+            <ul>
+              {monthNotes.map(([iso, n]) => (
+                <li key={n.id}>
+                  <button type="button" onClick={() => onOpenDay(iso)}>
+                    <span className="month-note-date">
+                      {month + 1}/{parseIso(iso).day}（{weekdayShort[new Date(`${iso}T12:00:00`).getDay()]}）
+                    </span>
+                    <span aria-hidden="true">{iconOf(n.icon)?.emoji ?? "📝"}</span>
+                    <span className="month-note-text">{n.text}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="month-notes-empty">這個月還沒有記事。點選任一天，就可以新增記事。</p>
+          )}
+        </section>
         <section className="holiday-summary" aria-labelledby="month-holidays-title">
           <h2 id="month-holidays-title">本月國定假日與補假</h2>
           <ul className="month-holiday-list">
@@ -470,7 +504,13 @@ function DayDialog({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // 對話框開著時鎖住背景，手機上滑動不會捲到後面的月曆
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [onClose]);
 
   const openForm = (note?: Note) => {

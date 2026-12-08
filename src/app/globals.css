@@ -47,6 +47,32 @@ button, input, select, textarea { font: inherit; }
 .today-greeting { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: #fff8e6; border-left: 4px solid #f0b83e; line-height: 1.65; }
 .today-place { margin: 10px 0 0; font-size: 0.8rem; color: #647886; }
 
+/* 寬螢幕：首頁改橫式，左邊今日卡片、右邊封面（圖上的按鈕熱區用百分比，縮放後仍對齊） */
+@media (min-width: 860px) {
+  .home-view {
+    display: flex; align-items: center; justify-content: center; gap: clamp(24px, 4vw, 56px);
+    min-height: 100vh; padding: 24px clamp(24px, 4vw, 56px);
+    background: radial-gradient(circle at 20% 20%, #ffffff 0%, #e6f4fd 45%, #cfe8f8 100%);
+  }
+  .home-view .today-banner {
+    flex: 0 1 440px; width: auto; margin: 0; padding: 34px 32px 28px;
+    border: 0; border-radius: 28px; background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 18px 44px rgba(31, 91, 130, 0.18);
+  }
+  .home-view .today-banner.is-loading { min-height: 320px; }
+  .home-view .today-hello { font-size: 2.3rem; }
+  .home-view .today-date { margin-top: 14px; font-size: 1.45rem; }
+  .home-view .today-date strong { display: block; width: 100%; font-size: 1.15rem; }
+  .home-view .today-time { margin-left: 0; font-size: 1.05rem; }
+  .home-view .today-lunar { margin-top: 10px; font-size: 1rem; }
+  .home-view .today-greeting { margin-top: 20px; padding: 14px 18px; font-size: 1.05rem; line-height: 1.75; }
+  .home-view .today-place { margin-top: 16px; font-size: 0.85rem; }
+  .home-view .cover-wrap {
+    flex: none; width: auto; height: min(calc(100vh - 48px), 900px); margin: 0;
+    border-radius: 24px; overflow: hidden; box-shadow: 0 18px 44px rgba(31, 91, 130, 0.22);
+  }
+}
+
 .page-shell { width: min(100%, 1040px); margin: auto; padding: 28px 20px 42px; }
 .choice-shell, .utility-shell { max-width: 620px; padding-top: 54px; }
 .calendar-surface { background: var(--background); color: var(--text); }
@@ -81,7 +107,7 @@ button, input, select, textarea { font: inherit; }
 
 /* 全年總覽 */
 .year-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.mini-month { background: var(--card); border: 1px solid color-mix(in srgb, var(--primary) 22%, white); border-radius: 16px; padding: 11px; box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 10%, transparent); cursor: pointer; text-align: left; color: var(--text); }
+.mini-month { display: flex; flex-direction: column; justify-content: flex-start; background: var(--card); border: 1px solid color-mix(in srgb, var(--primary) 22%, white); border-radius: 16px; padding: 11px; box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 10%, transparent); cursor: pointer; text-align: left; color: var(--text); }
 .mini-month:hover { outline: 2px solid var(--accent); }
 .mini-month h2 { font-size: 1rem; margin: 0 0 8px; text-align: center; }
 .mini-week, .mini-days { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 0.7rem; gap: 2px; }
@@ -94,7 +120,8 @@ button, input, select, textarea { font: inherit; }
 .month-switcher h1 { text-align: center; font-size: clamp(1.35rem, 4vw, 2rem); white-space: nowrap; }
 .month-neighbor { border: 0; background: transparent; color: var(--primary); font-weight: 800; cursor: pointer; font-size: 0.95rem; min-height: 44px; text-align: left; }
 .month-neighbor.next { text-align: right; }
-.weekday-row, .month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.weekday-row, .month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.calendar-day { min-width: 0; }
 .weekday-row { font-weight: 800; text-align: center; color: var(--muted); font-size: 0.82rem; margin-bottom: 5px; }
 .weekday-row span:first-child { color: #b43640; }
 .weekday-row span:last-child { color: #277c4e; }
@@ -109,9 +136,23 @@ button, input, select, textarea { font: inherit; }
 .day-number { display: block; font-weight: 800; }
 .lunar-placeholder { font-size: 0.75rem; line-height: 1.15; color: var(--muted); display: block; margin-top: 3px; overflow-wrap: anywhere; }
 .is-saturday .lunar-placeholder, .is-sunday .lunar-placeholder, .is-holiday .lunar-placeholder { color: #242424; }
-.calendar-day.has-note { padding-bottom: 28px; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 56%, transparent); }
-.calendar-note-marker { position: absolute; right: 4px; bottom: 4px; display: flex; align-items: center; gap: 1px; min-height: 22px; padding: 1px 3px; border-radius: 8px; background: rgba(255, 255, 255, 0.88); box-shadow: 0 1px 4px rgba(30, 60, 70, 0.14); font-size: 0.95rem; line-height: 1; }
-.calendar-note-marker small { font-size: 0.58rem; font-weight: 800; color: #243b48; }
+/* 月曆格子裡的記事：圖示＋文字，最多兩筆，其餘以 +N 表示 */
+.calendar-day.has-note { justify-content: flex-start; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 56%, transparent); }
+.cell-notes { display: flex; flex-direction: column; gap: 2px; margin-top: 5px; min-width: 0; width: 100%; }
+.cell-note { display: flex; align-items: center; gap: 3px; min-width: 0; padding: 1px 5px; border-radius: 6px; background: rgba(255, 255, 255, 0.88); box-shadow: 0 1px 3px rgba(30, 60, 70, 0.12); font-size: 0.72rem; line-height: 1.4; color: #243b48; }
+.cell-note-icon { flex: none; font-size: 0.8rem; }
+.cell-note-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.cell-note-more { font-size: 0.66rem; font-weight: 800; color: #243b48; padding-left: 4px; }
+
+/* 本月記事清單 */
+.month-notes { margin: 18px 0 0; background: var(--card); border-radius: 14px; padding: 15px 17px; color: var(--text); }
+.month-notes h2 { font-size: 1rem; margin: 0 0 10px; }
+.month-notes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.month-notes li button { width: 100%; display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--primary) 25%, white); border-radius: 10px; background: color-mix(in srgb, var(--card) 40%, white); color: var(--text); text-align: left; cursor: pointer; }
+.month-notes li button:hover, .month-notes li button:focus-visible { outline: 2px solid var(--accent); }
+.month-note-date { flex: none; min-width: 64px; font-weight: 800; font-size: 0.9rem; }
+.month-note-text { min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+.month-notes-empty { margin: 0; color: var(--muted); font-size: 0.9rem; }
 
 .holiday-summary { margin: 18px 0 0; background: var(--card); border-radius: 14px; padding: 15px 17px; color: #242424; }
 .holiday-summary h2 { font-size: 1rem; line-height: 1.4; margin: 0 0 11px; }
@@ -187,6 +228,47 @@ button, input, select, textarea { font: inherit; }
 .reminder-content h2 { font-size: 1.35rem; margin: 11px 0 8px; }
 .reminder-content p { line-height: 1.7; margin: 0 0 20px; }
 .reminder-content .primary-button { width: 100%; background: #2d7dc1; }
+
+.lunar-short { display: none; }
+
+/* ---------- 手機版（寬度 520px 以下） ---------- */
+@media (max-width: 520px) {
+  .page-shell { padding: 16px 14px 32px; }
+  .choice-shell, .utility-shell { padding-top: 24px; }
+  .eyebrow { margin-top: 12px; }
+  .page-shell h1 { font-size: 1.55rem; }
+
+  /* 單月月曆：格子窄，農曆只顯示日，間距縮小 */
+  .weekday-row, .month-grid { gap: 3px; }
+  .month-grid { grid-auto-rows: minmax(58px, auto); }
+  .calendar-day { padding: 5px 3px; border-radius: 8px; align-items: center; text-align: center; }
+  .day-number { font-size: 1rem; }
+  .lunar-long { display: none; }
+  .lunar-short { display: inline; }
+  .lunar-placeholder { font-size: 0.7rem; }
+  /* 手機格子太窄：記事只顯示圖示，內容看下方「本月記事」 */
+  .cell-notes { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 3px; }
+  .cell-note { padding: 0 2px; background: transparent; box-shadow: none; }
+  .cell-note-text { display: none; }
+  .cell-note-more { padding-left: 0; }
+  .month-switcher { margin: 10px 0; gap: 4px; }
+  .month-switcher h1 { font-size: 1.3rem; }
+  .month-neighbor { font-size: 0.82rem; }
+  .holiday-summary, .month-story { padding: 14px; }
+
+  /* 年份選擇：三個按鈕排一列 */
+  .year-picker { gap: 6px; }
+  .year-step { padding: 0 9px; }
+  .year-grid { gap: 9px; }
+  .mini-month { padding: 9px 7px; }
+
+  /* 單日對話框：從底部滑出的面板 */
+  .dialog-backdrop { place-items: end center; padding: 0; }
+  .dialog { width: 100%; max-height: 88dvh; border-radius: 22px 22px 0 0; animation: sheet-up 0.22s ease-out; }
+  .reminder { width: 100%; }
+  .dialog-content { padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); }
+}
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0.4; } to { transform: none; opacity: 1; } }
 
 @media (min-width: 480px) { .note-icon-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 680px) {

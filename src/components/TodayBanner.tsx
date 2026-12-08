@@ -83,8 +83,10 @@ export default function TodayBanner() {
     };
   }, [iso, periodKey, lunar, holiday, solarTerm, placeLabel]);
 
+  const title = <h1 className="today-title">慧金的工作日曆</h1>;
+
   if (!now || !period) {
-    return <section className="today-banner is-loading" aria-hidden="true" />;
+    return <section className="today-banner is-loading">{title}</section>;
   }
 
   const y = now.getFullYear();
@@ -94,6 +96,7 @@ export default function TodayBanner() {
 
   return (
     <section className="today-banner" aria-label="今日資訊">
+      {title}
       <div className="today-hello">
         <span aria-hidden="true">{period.icon}</span> {period.hello}！
       </div>

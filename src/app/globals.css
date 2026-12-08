@@ -115,7 +115,7 @@ button, input, select, textarea { font: inherit; }
 .weekday-row span:first-child { color: #b43640; }
 .weekday-row span:last-child { color: #277c4e; }
 .month-grid { grid-auto-rows: minmax(clamp(70px, 9vw, 94px), auto); }
-.calendar-day { background: var(--card); border: 1px solid color-mix(in srgb, var(--primary) 20%, white); border-radius: 10px; padding: 7px 5px; text-align: left; color: var(--text); cursor: pointer; position: relative; display: flex; flex-direction: column; justify-content: center; }
+.calendar-day { background: var(--card); border: 1px solid color-mix(in srgb, var(--primary) 20%, white); border-radius: 10px; padding: 7px 5px; text-align: left; color: var(--text); cursor: pointer; position: relative; display: flex; flex-direction: column; justify-content: flex-start; }
 .calendar-day:hover, .calendar-day:focus-visible { outline: 2px solid var(--accent); z-index: 1; }
 .calendar-day.muted-day { visibility: hidden; }
 .calendar-day.is-saturday { background: #93bea7; color: #242424; border-color: #1c6740; }
@@ -123,15 +123,16 @@ button, input, select, textarea { font: inherit; }
 .calendar-day.is-highlight { background: var(--secondary); outline: 3px solid var(--accent); }
 .calendar-day.is-today .day-number { text-decoration: underline 3px var(--accent); text-underline-offset: 4px; }
 .day-number { display: block; font-weight: 800; }
-.lunar-placeholder { font-size: 0.75rem; line-height: 1.15; color: var(--muted); display: block; margin-top: 3px; overflow-wrap: anywhere; }
+.day-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.lunar-placeholder { font-size: 0.75rem; line-height: 1.15; color: var(--muted); display: block; white-space: nowrap; }
 .is-saturday .lunar-placeholder, .is-sunday .lunar-placeholder, .is-holiday .lunar-placeholder { color: #242424; }
 /* 月曆格子裡的記事：圖示＋文字，最多兩筆，其餘以 +N 表示 */
 .calendar-day.has-note { justify-content: flex-start; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 56%, transparent); }
-.cell-notes { display: flex; flex-direction: column; gap: 2px; margin-top: 5px; min-width: 0; width: 100%; }
-.cell-note { display: flex; align-items: center; gap: 3px; min-width: 0; padding: 1px 5px; border-radius: 6px; background: rgba(255, 255, 255, 0.88); box-shadow: 0 1px 3px rgba(30, 60, 70, 0.12); font-size: 0.72rem; line-height: 1.4; color: #243b48; }
-.cell-note-icon { flex: none; font-size: 0.8rem; }
+/* 每格最多 3 筆記事：1 欄 × 3 列，超過以 +N 表示 */
+.cell-notes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-top: 5px; min-width: 0; width: 100%; }
+.cell-note { display: flex; align-items: center; gap: 3px; min-width: 0; padding: 1px 3px; border-radius: 6px; background: rgba(255, 255, 255, 0.88); box-shadow: 0 1px 3px rgba(30, 60, 70, 0.12); font-size: 0.55rem; line-height: 1.35; color: #243b48; }
 .cell-note-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
-.cell-note-more { font-size: 0.66rem; font-weight: 800; color: #243b48; padding-left: 4px; }
+.cell-note-more { grid-column: 1 / -1; font-size: 0.55rem; font-weight: 800; color: #243b48; padding-left: 4px; }
 
 /* 本月記事清單 */
 .month-notes { margin: 18px 0 0; background: var(--card); border-radius: 14px; padding: 15px 17px; color: var(--text); }
@@ -185,9 +186,7 @@ button, input, select, textarea { font: inherit; }
 .note-add, .note-cancel, .note-item-actions button { border: 1px solid color-mix(in srgb, var(--primary) 42%, white); background: color-mix(in srgb, var(--secondary) 42%, white); color: var(--text); border-radius: 10px; min-height: 40px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
 .note-list { display: grid; gap: 10px; }
 .note-empty { margin: 0; color: var(--muted); line-height: 1.6; }
-.note-item { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 11px; align-items: start; background: color-mix(in srgb, var(--card) 58%, white); border-radius: 13px; padding: 11px; }
-.note-emoji { width: 46px; height: 46px; display: grid; place-items: center; font-size: 2rem; }
-.note-icon-placeholder { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: white; font-size: 1.5rem; }
+.note-item { background: color-mix(in srgb, var(--card) 58%, white); border-radius: 13px; padding: 11px; }
 .note-item p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; margin: 0 0 9px; }
 .note-item-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .note-item-actions button { min-height: 34px; padding: 4px 10px; font-size: 0.86rem; }
@@ -196,16 +195,6 @@ button, input, select, textarea { font: inherit; }
 .note-form h4 { font-size: 1rem; margin: 0 0 12px; }
 .note-form > label { display: block; font-weight: 700; margin-bottom: 7px; }
 .note-input { display: block; width: 100%; resize: vertical; border: 1px solid color-mix(in srgb, var(--primary) 42%, white); border-radius: 10px; padding: 10px; color: var(--text); background: #fff; line-height: 1.55; margin-bottom: 14px; }
-.note-icon-fieldset { border: 0; padding: 0; margin: 0 0 14px; }
-.note-icon-fieldset legend { font-weight: 700; margin-bottom: 8px; }
-.note-icon-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.note-icon-option { display: block; cursor: pointer; }
-.note-icon-option input { position: absolute; opacity: 0; pointer-events: none; }
-.note-icon-option span { min-height: 80px; border: 2px solid transparent; border-radius: 11px; padding: 5px 3px; display: grid; justify-items: center; align-content: center; gap: 3px; background: color-mix(in srgb, var(--card) 48%, white); text-align: center; }
-.note-icon-option b { font-size: 1.8rem; font-weight: 400; }
-.note-icon-option small { font-size: 0.67rem; line-height: 1.25; }
-.note-icon-option input:checked + span { border-color: var(--accent); background: color-mix(in srgb, var(--secondary) 52%, white); box-shadow: 0 0 0 1px var(--accent); }
-.note-icon-option input:focus-visible + span { outline: 3px solid var(--primary); outline-offset: 2px; }
 .note-actions { display: flex; flex-wrap: wrap; gap: 9px; }
 .notes-error { background: #fff4f4; border: 1px solid #e4b2b2; color: #8a3434; border-radius: 12px; padding: 10px 14px; font-weight: 700; margin: 0 0 12px; }
 .primary-button:disabled, .note-item-actions button:disabled { opacity: 0.6; cursor: default; }
@@ -236,9 +225,10 @@ button, input, select, textarea { font: inherit; }
   .lunar-short { display: inline; }
   .lunar-placeholder { font-size: 0.7rem; }
   /* 手機格子太窄：記事只顯示圖示，內容看下方「本月記事」 */
-  .cell-notes { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 3px; }
+  .cell-notes { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 3px; }
   .cell-note { padding: 0 2px; background: transparent; box-shadow: none; }
   .cell-note-text { display: none; }
+  .cell-note::before { content: ""; display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
   .cell-note-more { padding-left: 0; }
   .month-switcher { margin: 10px 0; gap: 4px; }
   .month-switcher h1 { font-size: 1.3rem; }
@@ -259,7 +249,6 @@ button, input, select, textarea { font: inherit; }
 }
 @keyframes sheet-up { from { transform: translateY(40px); opacity: 0.4; } to { transform: none; opacity: 1; } }
 
-@media (min-width: 480px) { .note-icon-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 680px) {
   .year-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .weekday-row { font-size: 0.95rem; }
@@ -350,8 +339,6 @@ button, input, select, textarea { font: inherit; }
 .literary .note-add, .literary .note-cancel, .literary .note-item-actions button { border: 1px solid var(--line); background: var(--card); border-radius: 2px; font-weight: 500; }
 .literary .note-item { background: var(--card); border: 1px solid var(--line); border-radius: 2px; }
 .literary .note-input { border: 1px solid var(--line); border-radius: 2px; background: #fffdf8; }
-.literary .note-icon-option span { border-radius: 2px; background: var(--card); }
-.literary .note-icon-option input:checked + span { background: var(--secondary); }
 
 @media (max-width: 520px) {
   .literary .dialog { border-radius: 10px 10px 0 0; }
@@ -362,7 +349,7 @@ button, input, select, textarea { font: inherit; }
 
 /* ---------- 二十四節氣 ---------- */
 /* 單月格子：像印章的小方框 */
-.term-tag { align-self: flex-start; margin-top: 4px; padding: 0 5px; border: 1px solid var(--accent); border-radius: 2px; color: var(--accent); background: rgba(255, 253, 248, 0.85); font-size: 0.72rem; line-height: 1.5; letter-spacing: 0.1em; white-space: nowrap; }
+.term-tag { padding: 0 3px; border: 1px solid var(--accent); border-radius: 2px; color: var(--accent); background: rgba(255, 253, 248, 0.85); font-size: 0.6rem; line-height: 1.35; letter-spacing: 0.05em; white-space: nowrap; align-self: center; }
 .literary .calendar-day.has-term { background-image: linear-gradient(135deg, rgba(154, 91, 62, 0.07), transparent 55%); }
 /* 全年總覽：節氣日畫一個細圈 */
 .mini-days .term-day { border: 1px solid var(--accent); border-radius: 50%; color: var(--accent); }
@@ -385,6 +372,17 @@ button, input, select, textarea { font: inherit; }
 @media (max-width: 520px) {
   /* 手機格子窄：節氣取代農曆那一行，置中顯示 */
   .has-term .lunar-placeholder { display: none; }
-  .term-tag { align-self: center; margin-top: 3px; padding: 0 2px; font-size: 0.66rem; letter-spacing: 0; }
+  .term-tag { padding: 0; font-size: 0.5rem; letter-spacing: -0.02em; }
   .month-terms { padding: 14px; }
+}
+@media (max-width: 520px) {
+  /* 手機版記事只顯示小圓點，去掉文青風格的外框 */
+  .literary .cell-note { border: 0; background: transparent; padding: 0 1px; }
+}
+@media (max-width: 520px) {
+  /* 手機版：數字與農曆並排置中，間距縮小 */
+  .day-head { justify-content: center; gap: 0 1px; }
+  .calendar-day { padding-left: 1px; padding-right: 1px; }
+  .day-head .day-number { font-size: 0.9rem; letter-spacing: -0.02em; }
+  .lunar-placeholder { font-size: 0.55rem; letter-spacing: 0; }
 }

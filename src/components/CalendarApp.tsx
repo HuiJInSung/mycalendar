@@ -20,7 +20,7 @@ import {
   yearData,
 } from "@/lib/calendar";
 import TodayBanner from "@/components/TodayBanner";
-import { monthStories, noteIcons, phraseForDate, solarTermNotes } from "@/lib/content";
+import { monthStories, phraseForDate, solarTermNotes } from "@/lib/content";
 import {
   createNote,
   deleteNote,
@@ -36,7 +36,6 @@ type View = "home" | "year" | "month" | "find" | "interval";
 
 const DEFAULT_YEAR = 2027;
 const years = Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, i) => MIN_YEAR + i);
-const iconOf = (id: string) => noteIcons.find((icon) => icon.id === id);
 
 export default function CalendarApp() {
   const [view, setView] = useState<View>("home");
@@ -381,26 +380,28 @@ function MonthView({
             }${dayNotes.length ? `，有 ${dayNotes.length} 筆記事` : ""}`;
             return (
               <button key={iso} className={cls} aria-label={label} onClick={() => onOpenDay(iso)}>
-                <span className="day-number">{d}</span>
-                <span className="lunar-placeholder">
-                  <span className="lunar-long">{info.lunar}</span>
-                  {/* 手機版只顯示日（初一顯示月份），格子比較不擠 */}
-                  <span className="lunar-short">{info.lunar.endsWith("初一") ? info.lunar.slice(0, -2) : info.lunar.slice(-2)}</span>
-                </span>
-                {info.solarTerm && (
-                  <span className="term-tag" aria-hidden="true">
-                    {info.solarTerm}
+                {/* 國曆數字與農曆並排；格子太窄時農曆會自動換到下一行 */}
+                <span className="day-head">
+                  <span className="day-number">{d}</span>
+                  <span className="lunar-placeholder">
+                    <span className="lunar-long">{info.lunar}</span>
+                    {/* 手機版只顯示日（初一顯示月份），格子比較不擠 */}
+                    <span className="lunar-short">{info.lunar.endsWith("初一") ? info.lunar.slice(0, -2) : info.lunar.slice(-2)}</span>
                   </span>
-                )}
+                  {info.solarTerm && (
+                    <span className="term-tag" aria-hidden="true">
+                      {info.solarTerm}
+                    </span>
+                  )}
+                </span>
                 {dayNotes.length > 0 && (
                   <span className="cell-notes" aria-hidden="true">
-                    {dayNotes.slice(0, 2).map((n) => (
+                    {dayNotes.slice(0, 3).map((n) => (
                       <span key={n.id} className="cell-note">
-                        <span className="cell-note-icon">{iconOf(n.icon)?.emoji ?? "📝"}</span>
                         <span className="cell-note-text">{n.text}</span>
                       </span>
                     ))}
-                    {dayNotes.length > 2 && <small className="cell-note-more">+{dayNotes.length - 2}</small>}
+                    {dayNotes.length > 3 && <small className="cell-note-more">+{dayNotes.length - 3}</small>}
                   </span>
                 )}
               </button>
@@ -417,7 +418,6 @@ function MonthView({
                     <span className="month-note-date">
                       {month + 1}/{parseIso(iso).day}（{weekdayShort[new Date(`${iso}T12:00:00`).getDay()]}）
                     </span>
-                    <span aria-hidden="true">{iconOf(n.icon)?.emoji ?? "📝"}</span>
                     <span className="month-note-text">{n.text}</span>
                   </button>
                 </li>
@@ -492,7 +492,6 @@ function DayDialog({
 
   const [editing, setEditing] = useState<Note | "new" | null>(null);
   const [text, setText] = useState("");
-  const [icon, setIcon] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -511,7 +510,6 @@ function DayDialog({
   const openForm = (note?: Note) => {
     setEditing(note ?? "new");
     setText(note?.text ?? "");
-    setIcon(note?.icon ?? "");
     setStatus("");
   };
 
@@ -523,10 +521,11 @@ function DayDialog({
     setStatus("儲存中…");
     try {
       if (editing && editing !== "new") {
-        const saved = await updateNote(editing.id, value, icon);
+        // 不再選圖示：修改時保留舊資料原本的值，新記事一律不帶圖示
+        const saved = await updateNote(editing.id, value, editing.icon);
         onChange(iso, (list) => list.map((n) => (n.id === saved.id ? saved : n)));
       } else {
-        const saved = await createNote(iso, value, icon);
+        const saved = await createNote(iso, value, "");
         onChange(iso, (list) => [...list, saved]);
       }
       setEditing(null);
@@ -611,29 +610,17 @@ function DayDialog({
             </div>
             <div className="note-list">
               {notes.length === 0 && <p className="note-empty">尚未新增記事。</p>}
-              {notes.map((note) => {
-                const ic = iconOf(note.icon);
-                return (
-                  <article key={note.id} className="note-item">
-                    {ic ? (
-                      <span className="note-emoji" role="img" aria-label={ic.label}>
-                        {ic.emoji}
-                      </span>
-                    ) : (
-                      <span className="note-icon-placeholder" aria-hidden="true">•</span>
-                    )}
-                    <div>
-                      <p>{note.text}</p>
-                      <div className="note-item-actions">
-                        <button type="button" onClick={() => openForm(note)}>修改</button>
-                        <button type="button" className="danger" disabled={busy} onClick={() => remove(note)}>
-                          刪除
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+              {notes.map((note) => (
+                <article key={note.id} className="note-item">
+                  <p>{note.text}</p>
+                  <div className="note-item-actions">
+                    <button type="button" onClick={() => openForm(note)}>修改</button>
+                    <button type="button" className="danger" disabled={busy} onClick={() => remove(note)}>
+                      刪除
+                    </button>
+                  </div>
+                </article>
+              ))}
             </div>
             {editing && (
               <form className="note-form" onSubmit={submit}>
@@ -648,20 +635,6 @@ function DayDialog({
                   autoFocus
                   onChange={(e) => setText(e.target.value)}
                 />
-                <fieldset className="note-icon-fieldset">
-                  <legend>選擇圖示</legend>
-                  <div className="note-icon-grid">
-                    {noteIcons.map((ic) => (
-                      <label key={ic.id} className="note-icon-option">
-                        <input type="radio" name="note-icon" value={ic.id} checked={icon === ic.id} onChange={() => setIcon(ic.id)} />
-                        <span>
-                          <b aria-hidden="true">{ic.emoji}</b>
-                          <small>{ic.label}</small>
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
                 <div className="note-actions">
                   <button className="primary-button" type="submit" disabled={busy}>
                     儲存記事

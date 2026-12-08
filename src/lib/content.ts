@@ -1,27 +1,3 @@
-export type ThemeName = "cream" | "forest" | "cloud";
-
-export const baseTheme = {
-  background: "#eef7fc",
-  card: "#ffffff",
-  primary: "#2d7dc1",
-  secondary: "#bfe4fb",
-  accent: "#f0b83e",
-  text: "#173750",
-  muted: "#647886",
-};
-
-export const themes: Record<ThemeName, typeof baseTheme> = {
-  cream: { background: "#FFF8ED", card: "#FBE8CF", primary: "#D99B6C", secondary: "#EFC7A4", accent: "#B9794F", text: "#5C4636", muted: "#8C7462" },
-  forest: { background: "#F4F7F0", card: "#DDE8D6", primary: "#7FA487", secondary: "#B8CFB4", accent: "#5F7E66", text: "#3F5143", muted: "#718074" },
-  cloud: { background: "#FFF9FB", card: "#F7E3EB", primary: "#D8A8B8", secondary: "#DCE8F4", accent: "#B9859A", text: "#594A52", muted: "#85747C" },
-};
-
-export const themeOptions: { name: ThemeName; icon: string; title: string; desc: string; className: string }[] = [
-  { name: "cream", icon: "☁️", title: "奶油慢慢", desc: "溫柔、放慢一點", className: "bg-[#fbe8cf] text-[#5c4636] border-[#efc7a4]" },
-  { name: "forest", icon: "🌿", title: "森林呼吸", desc: "安靜、深呼吸", className: "bg-[#dde8d6] text-[#3f5143] border-[#b8cfb4]" },
-  { name: "cloud", icon: "🍬", title: "雲朵微甜", desc: "輕柔、甜一點", className: "bg-[#f7e3eb] text-[#594a52] border-[#dce8f4]" },
-];
-
 export const noteIcons = [
   { id: "medical", emoji: "🏥", label: "醫療／回診" },
   { id: "dining", emoji: "🍽️", label: "聚餐／約會" },
@@ -91,3 +67,31 @@ export function phraseForDate(iso: string) {
   const dayOfYear = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86400000);
   return dailyPhrases[(dayOfYear + y) % dailyPhrases.length];
 }
+
+/** 二十四節氣的簡短說明（顯示在單月月曆下方「本月節氣」） */
+export const solarTermNotes: Record<string, string> = {
+  小寒: "寒氣漸深，一年最冷的日子正要開始。",
+  大寒: "寒到極致，冬天的最後一程，春天就在後面。",
+  立春: "春天的起點，萬物開始醒來。",
+  雨水: "冰雪融化，雨慢慢多了起來。",
+  驚蟄: "春雷乍響，驚醒冬眠的小蟲。",
+  春分: "晝夜等長，春天走到一半。",
+  清明: "天清氣明，草木青翠，也是掃墓踏青的時候。",
+  穀雨: "雨生百穀，春天的最後一個節氣。",
+  立夏: "夏天的起點，白天越來越長。",
+  小滿: "穀粒漸漸飽滿，但還沒有全熟。",
+  芒種: "有芒的穀物成熟，忙著收割與播種。",
+  夏至: "一年中白天最長的一天。",
+  小暑: "天氣開始炎熱，但還不是最熱。",
+  大暑: "一年最熱的時節，記得多喝水。",
+  立秋: "秋天的起點，暑氣仍在，晚風漸涼。",
+  處暑: "「處」是停止，炎熱的暑氣準備退場。",
+  白露: "夜裡轉涼，清晨草葉上結出露珠。",
+  秋分: "晝夜再次等長，秋天走到一半。",
+  寒露: "露水更涼，秋意漸深。",
+  霜降: "天氣漸冷，開始出現霜，秋天的最後一個節氣。",
+  立冬: "冬天的起點，適合進補暖身。",
+  小雪: "氣溫下降，北方開始飄雪。",
+  大雪: "雪量漸大，天地一片安靜。",
+  冬至: "一年中白天最短的一天，吃湯圓的日子。",
+};

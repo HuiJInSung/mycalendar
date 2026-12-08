@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   MAX_YEAR,
   MIN_YEAR,
@@ -13,13 +13,14 @@ import {
   lunarToIso,
   monthNames,
   parseIso,
+  solarTermOf,
   todayIso,
   weekdayLong,
   weekdayShort,
   yearData,
 } from "@/lib/calendar";
 import TodayBanner from "@/components/TodayBanner";
-import { monthStories, noteIcons, phraseForDate, themeOptions, themes, type ThemeName } from "@/lib/content";
+import { monthStories, noteIcons, phraseForDate, solarTermNotes } from "@/lib/content";
 import {
   createNote,
   deleteNote,
@@ -31,7 +32,7 @@ import {
   type NotesByDate,
 } from "@/lib/notes";
 
-type View = "home" | "theme" | "year" | "month" | "find" | "interval";
+type View = "home" | "year" | "month" | "find" | "interval";
 
 const DEFAULT_YEAR = 2027;
 const years = Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, i) => MIN_YEAR + i);
@@ -39,7 +40,6 @@ const iconOf = (id: string) => noteIcons.find((icon) => icon.id === id);
 
 export default function CalendarApp() {
   const [view, setView] = useState<View>("home");
-  const [theme, setTheme] = useState<ThemeName | null>(null);
   const [year, setYear] = useState(DEFAULT_YEAR);
   const [month, setMonth] = useState(0);
   const [highlight, setHighlight] = useState<string | null>(null);
@@ -98,11 +98,6 @@ export default function CalendarApp() {
     });
   }, []);
 
-  const themeStyle = useMemo(() => {
-    if (!theme) return undefined;
-    return Object.fromEntries(Object.entries(themes[theme]).map(([k, v]) => [`--${k}`, v])) as React.CSSProperties;
-  }, [theme]);
-
   const showFound = (iso: string) => {
     const { year: y, month: m } = parseIso(iso);
     setYear(y);
@@ -113,18 +108,9 @@ export default function CalendarApp() {
   };
 
   return (
-    <main style={themeStyle}>
+    // 看日曆（全年、單月與單日對話框）一律使用文青風格
+    <main className={view === "year" || view === "month" ? "literary" : undefined}>
       {view === "home" && <HomeView go={go} />}
-      {view === "theme" && (
-        <ThemeView
-          year={year}
-          go={go}
-          onPick={(name) => {
-            setTheme(name);
-            go("year");
-          }}
-        />
-      )}
       {view === "year" && (
         <YearView
           year={year}
@@ -207,35 +193,13 @@ function HomeView({ go }: { go: (v: View) => void }) {
         <img className="cover-image" src="/calendar-cover.png" alt="互動式行事曆首頁，左側有找日期、算間隔、看日曆三個按鈕" />
         <button className="cover-hit find-hit" aria-label="找日期" onClick={() => go("find")} />
         <button className="cover-hit interval-hit" aria-label="算間隔" onClick={() => go("interval")} />
-        <button className="cover-hit calendar-hit" aria-label="看日曆" onClick={() => go("theme")} />
+        <button className="cover-hit calendar-hit" aria-label="看日曆" onClick={() => go("year")} />
       </div>
     </section>
   );
 }
 
-/* ---------- 看日曆：色票 → 全年 → 單月 ---------- */
-
-function ThemeView({ year, go, onPick }: { year: number; go: (v: View) => void; onPick: (t: ThemeName) => void }) {
-  return (
-    <section className="view calendar-surface" aria-labelledby="theme-title">
-      <div className="page-shell choice-shell">
-        <button className="back-button" onClick={() => go("home")}>← 回首頁</button>
-        <div className="eyebrow">{year} 年日曆</div>
-        <h1 id="theme-title">今天想用哪一種顏色陪你？</h1>
-        <p className="page-note">選一個色票，開始看日子；下一頁可以切換年份。</p>
-        <div className="theme-list">
-          {themeOptions.map((t) => (
-            <button key={t.name} className={`theme-option ${t.name}`} onClick={() => onPick(t.name)}>
-              <span>{t.icon}</span>
-              <strong>{t.title}</strong>
-              <small>{t.desc}</small>
-            </button>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
+/* ---------- 看日曆：全年 → 單月（文青風格） ---------- */
 
 function YearPicker({ year, today, setYear }: { year: number; today: string; setYear: (y: number) => void }) {
   const thisYear = today ? parseIso(today).year : null;
@@ -284,12 +248,14 @@ function YearView({
       <div className="page-shell">
         <div className="topbar">
           <button className="back-button" onClick={() => go("home")}>← 回首頁</button>
-          <button className="text-button" onClick={() => go("theme")}>更換色票</button>
         </div>
-        <div className="eyebrow">{year} 年總覽</div>
+        <div className="eyebrow">{year} · 年 · 誌</div>
         <h1 id="year-title">把一年攤開來看看</h1>
+        <p className="literary-line">日子一頁一頁翻過，慢慢寫下自己的節奏。</p>
         <YearPicker year={year} today={today} setYear={setYear} />
-        <p className="page-note">選擇年份（{MIN_YEAR}–{MAX_YEAR}），點選月份可查看放大月曆。</p>
+        <p className="page-note">
+          選擇年份（{MIN_YEAR}–{MAX_YEAR}），點選月份可查看放大月曆。<span className="term-legend">圈起來的日子是二十四節氣。</span>
+        </p>
         <div className="year-grid" aria-label={`${year} 年全年月曆`}>
           {monthNames.map((name, m) => {
             const first = new Date(year, m, 1).getDay();
@@ -305,11 +271,15 @@ function YearView({
                   {Array.from({ length: first }, (_, i) => (
                     <span key={`e${i}`} />
                   ))}
-                  {Array.from({ length: daysInMonth(year, m) }, (_, i) => (
-                    <span key={i} className={new Date(year, m, i + 1).getDay() === 0 ? "sunday" : ""}>
-                      {i + 1}
-                    </span>
-                  ))}
+                  {Array.from({ length: daysInMonth(year, m) }, (_, i) => {
+                    const term = solarTermOf(isoDate(year, m, i + 1));
+                    const cls = [new Date(year, m, i + 1).getDay() === 0 && "sunday", term && "term-day"].filter(Boolean).join(" ");
+                    return (
+                      <span key={i} className={cls} title={term || undefined}>
+                        {i + 1}
+                      </span>
+                    );
+                  })}
                 </div>
               </button>
             );
@@ -345,6 +315,9 @@ function MonthView({
   const first = new Date(year, month, 1).getDay();
   const monthHolidays = Object.entries(holidays).filter(([iso]) => parseIso(iso).month === month);
   const story = monthStories[month];
+  const monthTerms = Array.from({ length: daysInMonth(year, month) }, (_, i) => isoDate(year, month, i + 1))
+    .map((iso) => [iso, solarTermOf(iso)] as const)
+    .filter(([, term]) => term);
   const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}-`;
   const monthNotes = Object.entries(notes)
     .filter(([iso]) => iso.startsWith(monthPrefix))
@@ -396,6 +369,7 @@ function MonthView({
               weekday === 0 && "is-sunday",
               weekday === 6 && "is-saturday",
               info.holiday && "is-holiday",
+              info.solarTerm && "has-term",
               dayNotes.length && "has-note",
               highlight === iso && "is-highlight",
               today === iso && "is-today",
@@ -413,6 +387,11 @@ function MonthView({
                   {/* 手機版只顯示日（初一顯示月份），格子比較不擠 */}
                   <span className="lunar-short">{info.lunar.endsWith("初一") ? info.lunar.slice(0, -2) : info.lunar.slice(-2)}</span>
                 </span>
+                {info.solarTerm && (
+                  <span className="term-tag" aria-hidden="true">
+                    {info.solarTerm}
+                  </span>
+                )}
                 {dayNotes.length > 0 && (
                   <span className="cell-notes" aria-hidden="true">
                     {dayNotes.slice(0, 2).map((n) => (
@@ -447,6 +426,22 @@ function MonthView({
           ) : (
             <p className="month-notes-empty">這個月還沒有記事。點選任一天，就可以新增記事。</p>
           )}
+        </section>
+        <section className="month-terms" aria-labelledby="month-terms-title">
+          <h2 id="month-terms-title">本月節氣</h2>
+          <ul>
+            {monthTerms.map(([iso, term]) => (
+              <li key={iso}>
+                <button type="button" onClick={() => onOpenDay(iso)}>
+                  <span className="term-name">{term}</span>
+                  <span className="term-date">
+                    {month + 1} 月 {parseIso(iso).day} 日（{weekdayShort[new Date(`${iso}T12:00:00`).getDay()]}）
+                  </span>
+                  <span className="term-note">{solarTermNotes[term]}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
         <section className="holiday-summary" aria-labelledby="month-holidays-title">
           <h2 id="month-holidays-title">本月國定假日與補假</h2>
@@ -584,6 +579,12 @@ function DayDialog({
               <>
                 <br />
                 <span className="dialog-solar-term">今日節氣｜{info.solarTerm}</span>
+                {solarTermNotes[info.solarTerm] && (
+                  <>
+                    <br />
+                    <span className="dialog-term-note">{solarTermNotes[info.solarTerm]}</span>
+                  </>
+                )}
               </>
             )}
             {info.events.length > 0 && (
